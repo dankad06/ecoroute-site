@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoRoute · Rute verzi pentru curieri pe bicicletă</title>
+<meta name="description" content="EcoRoute Dispatcher planifică rutele de livrare pe bicicletă în funcție de pantă, vreme și gruparea comenzilor.">
+<link rel="icon" href="assets/emblema.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="leaf" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#89c900"/><stop offset="1" stop-color="#167219"/>
+    </linearGradient>
+    <symbol id="emblema" viewBox="50 205 1020 545">
+      <path fill="currentColor" fill-rule="evenodd" d="M509 365v-19q0-18 22-28l239-92q16-7 32 0l230 88q23 9 17 38l-28 194q-2 17-16 25-119 72-270 101l259-126 28-200-224 86q-17 6-37 0l-151-24q-49-33-101-43Zm58-32 214 81 219-85-213-82Z"/>
+      <path fill="#56a500" d="m648 280 58-23 244 102-2 86-65 32 1-94Z"/>
+      <g fill="url(#leaf)">
+        <path d="M193 407q155-12 287-20 43-2 59 12-10 37-55 38l-288-18q-17-2-3-12Z"/>
+        <path d="m78 493 352-20 18 1q-23 23-39 46L79 505q-20-3-1-12Z"/>
+        <path d="m181 571 173-13q19-1 20 15-1 21-20 21l-169-11q-19-2-4-12Z"/>
+        <path d="M352 733q29-163 121-246 75-70 175-52 34 5 89 16 48 9 84 1-34 188-165 232-54 18-154 7-60-9-82 0-22 9-36 22 79-130 317-205-228 49-349 225Z"/>
+        <path d="M449 702q297 45 556-120-114 114-313 144-138 21-243-24Z"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- liniile verticale ale grilei, ca în fundalul unui caiet de proiect -->
+<div class="guides" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="announce" id="announce">
+  <span>EcoRoute Dispatcher v0.2.0: pași de planificare și meniu nou</span>
+  <a href="https://github.com/dankad06/Proiect-P3/releases/latest" target="_blank" rel="noopener">Vezi versiunea</a>
+  <button class="announce-x" aria-label="Închide anunțul" onclick="document.getElementById('announce').remove()">✕</button>
+</div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="EcoRoute, începutul paginii">
+    <svg class="brand-mark"><use href="#emblema"/></svg>
+    <span>EcoRoute</span>
+  </a>
+  <nav class="nav-pill" aria-label="Navigare">
+    <a href="#module">Module</a>
+    <a href="#planificare">Planificare</a>
+    <a href="#meteo">Vreme</a>
+    <a href="#formula">Formula</a>
+  </nav>
+  <div class="nav-cta">
+    <a class="btn btn-line" href="https://github.com/dankad06/Proiect-P3" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn btn-green" href="https://github.com/dankad06/Proiect-P3/releases/latest" target="_blank" rel="noopener">Descarcă →</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <h1 class="hero-title"><span>Rute verzi</span> <span>pentru fiecare</span> <span>livrare</span></h1>
+      <p class="hero-sub">Planifică livrările pe bicicletă în funcție de pantă, vreme și zonă. Curierii pedalează mai puțin. Clienții primesc coletul mai repede.</p>
+      <div class="hero-btns">
+        <a class="btn btn-green btn-lg" href="https://github.com/dankad06/Proiect-P3/releases/latest" target="_blank" rel="noopener">Descarcă pentru Windows →</a>
+        <a class="btn btn-dark btn-lg" href="#planificare">Vezi o planificare</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <canvas id="sphere" aria-hidden="true"></canvas>
+      <div class="glass-card" id="heroCard">
+        <div class="gc-head"><span class="gc-dot"></span><span id="gcTitle">Zona A · Bd. Liviu Rebreanu 80</span></div>
+        <div class="gc-body">
+          <div class="gc-label">Analiză rută</div>
+          <div class="gc-grid">
+            <div><small>Distanță</small><b id="gcKm">7,1 km</b></div>
+            <div><small>Urcare</small><b>+6 m <em class="chip">0,2%</em></b></div>
+            <div><small>Meteo</small><b>×1,10 <em class="chip chip-warn">polei</em></b></div>
+            <div><small>Opriri</small><b id="gcStops">7</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STACK ============ -->
+  <p class="stack-intro">Construit pe date deschise și unelte geospațiale serioase.</p>
+  <div class="marquee" aria-label="Tehnologii folosite">
+    <div class="marquee-track">
+      <span>OpenStreetMap</span><span>PostGIS</span><span>NetworkX</span><span>Rasterio</span><span>scikit-learn</span><span>PyQt6</span><span>Folium</span><span>Open-Meteo</span><span>Python</span>
+      <span>OpenStreetMap</span><span>PostGIS</span><span>NetworkX</span><span>Rasterio</span><span>scikit-learn</span><span>PyQt6</span><span>Folium</span><span>Open-Meteo</span><span>Python</span>
+    </div>
+  </div>
+
+  <!-- ============ SCENARII ============ -->
+  <section class="section cases">
+    <h2 class="big-title reveal-words">EcoRoute face fiecare<br>cursă mai ușoară.</h2>
+    <div class="cases-rail" id="casesRail">
+      <article class="case">
+        <div class="case-art art-rain" aria-hidden="true">
+          <div class="rain"></div>
+          <div class="art-badge">×1,20</div>
+          <div class="art-cloud">☂</div>
+        </div>
+        <h3>Ploaia nu mai strică programul.</h3>
+        <div class="case-meta"><span>Open-Meteo</span><span>Timișoara</span><span>live</span></div>
+        <p>Vremea vine din Open-Meteo, fără cheie API. Ploaia urcă timpul pe traseu cu 20%. Ninsoarea cu 45%. Furtuna cu 60%. Dispecerul vede ETA-ul real înainte să plece curierul.</p>
+      </article>
+      <article class="case">
+        <div class="case-art art-hill" aria-hidden="true">
+          <svg viewBox="0 0 400 220" preserveAspectRatio="none">
+            <defs><linearGradient id="hillg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34c759" stop-opacity=".9"/><stop offset="1" stop-color="#34c759" stop-opacity="0"/></linearGradient></defs>
+            <path class="hill-area" d="M0 170 C40 160 70 150 100 152 S160 120 200 96 S260 70 300 88 S360 120 400 110 L400 220 L0 220Z" fill="url(#hillg)"/>
+            <path class="hill-line" d="M0 170 C40 160 70 150 100 152 S160 120 200 96 S260 70 300 88 S360 120 400 110" fill="none" stroke="#0e3b1c" stroke-width="2.5"/>
+          </svg>
+          <div class="art-badge">+25 m</div>
+        </div>
+        <h3>Dealul nu mai este o surpriză.</h3>
+        <div class="case-meta"><span>Rasterio</span><span>DEM</span><span>pantă</span></div>
+        <p>Panta vine din modelul digital al terenului. A* plătește pentru fiecare urcare. Ruta aleasă ocolește rampele inutile, chiar dacă pe hartă pare puțin mai lungă.</p>
+      </article>
+      <article class="case">
+        <div class="case-art art-zones" aria-hidden="true">
+          <svg viewBox="0 0 400 220" id="zonesArt"></svg>
+          <div class="art-badge">3 zone</div>
+        </div>
+        <h3>Trei curieri. Zero suprapuneri.</h3>
+        <div class="case-meta"><span>K-Means</span><span>DBSCAN</span><span>19 comenzi</span></div>
+        <p>Comenzile se grupează pe zone, câte un curier pe zonă. Nimeni nu traversează orașul de două ori. Fiecare zonă primește culoarea ei pe hartă.</p>
+      </article>
+      <article class="case">
+        <div class="case-art art-shot" aria-hidden="true">
+          <img src="assets/app-planifica.png" alt="" loading="lazy">
+        </div>
+        <h3>Totul într-un singur ecran.</h3>
+        <div class="case-meta"><span>PyQt6</span><span>Folium</span><span>PDF</span></div>
+        <p>Hartă, comenzi, zone, profil de altitudine și vreme. Un clic pe „Planifică” face tot calculul. Fișa de livrare iese în HTML sau PDF.</p>
+      </article>
+    </div>
+    <div class="cases-ctrl">
+      <button class="round-btn" data-dir="-1" aria-label="Scenariul anterior">←</button>
+      <a class="btn btn-green" href="#module">Vezi modulele</a>
+      <button class="round-btn" data-dir="1" aria-label="Scenariul următor">→</button>
+    </div>
+  </section>
+
+  <!-- ============ ORBITĂ ============ -->
+  <section class="orbit" id="orbit">
+    <div class="orbit-sticky">
+      <div class="orbit-center">
+        <p>Un curier pe bicicletă simte fiecare deal, fiecare picătură de ploaie și fiecare ocol inutil. EcoRoute le simte primul.</p>
+        <a class="btn btn-green" href="#planificare">Vezi cum planifică →</a>
+        <a class="link-u" href="https://github.com/dankad06/Proiect-P3" target="_blank" rel="noopener">Citește codul sursă</a>
+      </div>
+      <div class="orbit-cards" id="orbitCards">
+        <div class="oc oc-weather"><small>Vreme · live</small><b>-1°</b><span>Parțial înnorat</span><em>×1,10 polei</em></div>
+        <div class="oc oc-dark"><small>Comenzi</small><b>19</b><span>Depozit Centru</span></div>
+        <div class="oc oc-shot"><img src="assets/app-planifica.png" alt=""></div>
+        <div class="oc oc-green"><small>Distanță totală</small><b>19,3 km</b><span>3 rute</span></div>
+        <div class="oc oc-elev"><small>Profil altitudine</small><svg viewBox="0 0 120 40"><path d="M0 32 L12 30 L22 31 L34 26 L46 27 L58 20 L70 22 L82 14 L94 17 L106 10 L120 12" fill="none" stroke="#1f7a36" stroke-width="2"/></svg><span>88 m → 97 m</span></div>
+        <div class="oc oc-zone"><small>Zone</small><ul><li><i style="background:#34c759"></i>A · 7</li><li><i style="background:#af52de"></i>B · 7</li><li><i style="background:#ff9500"></i>C · 5</li></ul></div>
+        <div class="oc oc-pdf"><small>Export</small><b>Fișă.pdf</b><span>19 opriri · semnătură</span></div>
+        <div class="oc oc-bike"><svg viewBox="0 0 64 40"><circle cx="14" cy="28" r="10"/><circle cx="50" cy="28" r="10"/><path d="M14 28 L26 12 L40 12 L50 28 M26 12 L32 28 L40 12 M22 8 h8 M40 12 l-2 -6 h6"/></svg><span>15 km/h · 2 min/oprire</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MODULE (BENTO) ============ -->
+  <section class="section bento-sec" id="module">
+    <h2 class="big-title reveal-words">Date, grafuri, zone, rute.<br>O singură aplicație de dispecerat.</h2>
+    <div class="bento">
+
+      <article class="card b1 io">
+        <div class="card-label"><span class="ico">◎</span> 01 · BAZE DE DATE SPAȚIALE</div>
+        <p class="card-text">Rețeaua stradală OSM a Timișoarei stă în PostGIS: 7.720 de segmente, cu indecși GIST. Cel mai apropiat depozit se găsește cu operatorul KNN, în milisecunde.</p>
+        <div class="mock mock-sql">
+          <div class="sql-head"><span></span><span></span><span></span><em>functii_spatiale.py</em></div>
+<pre><code><b>SELECT</b> nume, ST_Distance(geom::geography,
+       ST_MakePoint(<i>21.2257</i>, <i>45.7537</i>)::geography)
+<b>FROM</b> depozite
+<b>ORDER BY</b> geom <u>&lt;-&gt;</u> ST_MakePoint(<i>21.2257</i>, <i>45.7537</i>)
+<b>LIMIT</b> 1;</code></pre>
+          <div class="sql-res"><span class="ok">✓</span> Depozit Centru <em>Bd. Revoluției din 1989</em></div>
+        </div>
+      </article>
+
+      <article class="card b2 io card-green">
+        <div class="card-label"><span class="ico">⟡</span> 02 · ANALIZĂ PE GRAFURI</div>
+        <p class="card-text">Graful de transport este construit cu NetworkX. A* caută ruta cu cel mai mic cost: distanță, plus pantă, plus vreme.</p>
+        <div class="mock mock-graph">
+          <svg viewBox="0 0 360 200" id="graphArt"></svg>
+          <div class="graph-chip">cost = d · (1 + pantă) · meteo</div>
+        </div>
+      </article>
+
+      <article class="card b3 io">
+        <div class="card-label"><span class="ico">⁘</span> 03 · RASTER &amp; ML</div>
+        <p class="card-text">Rasterio citește panta din DEM. K-Means și DBSCAN împart adresele pe zone, câte una pentru fiecare curier.</p>
+        <div class="mock mock-cluster">
+          <svg viewBox="0 0 360 190" id="clusterArt"></svg>
+          <div class="cluster-legend"><span><i style="background:#34c759"></i>A</span><span><i style="background:#af52de"></i>B</span><span><i style="background:#ff9500"></i>C</span><em>k = 3</em></div>
+        </div>
+      </article>
+
+      <article class="card b4 io card-dark">
+        <div class="card-label"><span class="ico">▣</span> 04 · INTERFAȚĂ &amp; API</div>
+        <p class="card-text">PyQt6 cu design „liquid glass”. Harta Folium funcționează și offline, desenată din cache-ul OSM. Fișa de livrare se exportă în HTML sau PDF.</p>
+        <div class="mock mock-app">
+          <img src="assets/app-planifica.png" alt="Ecranul Hartă și rute din EcoRoute Dispatcher, după Planifică" loading="lazy">
+          <div class="toast">Plan confirmat · 3 curieri · 3 rute</div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="dots-sec" aria-hidden="true"><div class="dots-row"></div></section>
+
+  <!-- ============ PLANIFICARE (STICKY MAP) ============ -->
+  <section class="plan" id="planificare">
+    <div class="plan-sticky">
+      <div class="plan-top">
+        <h2 class="plan-title">Vezi rutele<br>înainte să plece curierul.</h2>
+        <div class="steps" id="steps">
+          <div class="step" data-i="0"><span class="sq"></span><b>ALEGE DEPOZITUL</b><p>Depozitul rămâne același pe toate paginile aplicației.</p></div>
+          <div class="step" data-i="1"><span class="sq"></span><b>GRUPEAZĂ COMENZILE</b><p>Comenzile se împart pe zone. Un curier pe zonă.</p></div>
+          <div class="step" data-i="2"><span class="sq"></span><b>PLANIFICĂ RUTELE</b><p>A* trasează ruta pe străzile reale, cu pantă și vreme.</p></div>
+          <span class="steps-line"><i id="stepsFill"></i></span>
+        </div>
+      </div>
+      <div class="plan-stage">
+        <canvas id="map" aria-label="Harta Timișoarei cu rutele de livrare"></canvas>
+        <div class="map-panel">
+          <div class="mp-row"><small>Comenzi</small><b id="mComenzi">0</b></div>
+          <div class="mp-row"><small>Zone / curieri</small><b id="mZone">0</b></div>
+          <div class="mp-row"><small>Distanță totală</small><b id="mKm">0,0 km</b></div>
+          <div class="mp-zones" id="mpZones"></div>
+        </div>
+        <div class="map-foot"><span>Străzi reale · OpenStreetMap, cache-ul modulului 1</span><span>Timișoara · 45,75° N 21,22° E</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DE CE / CARDURI ============ -->
+  <section class="section why" id="meteo">
+    <div class="why-grid">
+      <article class="card why-photo io">
+        <div class="why-photo-bg"></div>
+        <div class="why-photo-txt"><small>EcoSpeed Courier S.R.L.</small><b>Curierat urban pe bicicletă</b></div>
+      </article>
+      <article class="card io">
+        <h3 class="why-h">VREMEA CONTEAZĂ</h3>
+        <p class="why-p">Fiecare tip de vreme are factorul lui pe timpul de traseu.</p>
+        <div class="bars">
+          <div class="bar"><span>Senin</span><i style="--v:.40"></i><em>×1,00</em></div>
+          <div class="bar"><span>Ploaie</span><i style="--v:.55"></i><em>×1,20</em></div>
+          <div class="bar"><span>Ninsoare</span><i style="--v:.72"></i><em>×1,45</em></div>
+          <div class="bar"><span>Furtună</span><i style="--v:.85"></i><em>×1,60</em></div>
+        </div>
+        <p class="why-note">+0,1 pentru vânt ≥ 25 km/h. +0,1 sub 0 °C, pentru polei.</p>
+      </article>
+      <article class="card io">
+        <h3 class="why-h">FĂRĂ INTERNET? NICIO PROBLEMĂ</h3>
+        <p class="why-p">Aplicația pornește și pe date demo, iar harta se desenează local.</p>
+        <ul class="checks">
+          <li class="done">Străzi din cache_osm.json</li>
+          <li class="done">Rute fără penalizare meteo</li>
+          <li class="done">Panoul arată „offline”</li>
+          <li>Reconectare automată</li>
+        </ul>
+        <div class="progress"><small>Funcționează offline</small><b>100%</b><span><i></i></span></div>
+      </article>
+      <article class="card io">
+        <h3 class="why-h">FIȘA DE LIVRARE</h3>
+        <p class="why-p">Tot ce are nevoie curierul, pe o singură pagină.</p>
+        <table class="metrics">
+          <thead><tr><th>Zonă</th><th>Opriri</th><th>Distanță</th></tr></thead>
+          <tbody>
+            <tr><td><i style="background:#34c759"></i>Zona A</td><td>7</td><td><span class="pill">7,1 km</span></td></tr>
+            <tr><td><i style="background:#af52de"></i>Zona B</td><td>7</td><td><span class="pill">6,7 km</span></td></tr>
+            <tr><td><i style="background:#ff9500"></i>Zona C</td><td>5</td><td><span class="pill">5,5 km</span></td></tr>
+          </tbody>
+        </table>
+        <p class="why-note">Export în HTML sau PDF, direct din aplicație.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="dots-sec" aria-hidden="true"><div class="dots-row"></div></section>
+
+  <!-- ============ FORMULA ============ -->
+  <section class="section formula" id="formula">
+    <h2 class="big-title reveal-words">De ce rutele<br>EcoRoute sunt diferite.</h2>
+    <div class="formula-box io">
+      <div class="f-term"><small>distanța</small><b>d</b></div>
+      <span class="f-op">×</span>
+      <div class="f-term"><small>pantă</small><b>(1 + p)</b></div>
+      <span class="f-op">×</span>
+      <div class="f-term f-hl"><small>vreme</small><b>m</b></div>
+      <span class="f-op">=</span>
+      <div class="f-term f-res"><small>costul real</small><b>c</b></div>
+    </div>
+    <p class="formula-p">O rută scurtă pe hartă poate fi o rută grea pe bicicletă. EcoRoute nu caută cel mai scurt drum. Caută drumul cel mai ușor de pedalat.</p>
+    <div class="team">
+      <div class="team-card io"><small>Modul 1</small><b>baza_date/</b><span>PostGIS · OSM · GIST</span></div>
+      <div class="team-card io"><small>Modul 2</small><b>grafuri/</b><span>NetworkX · A*</span></div>
+      <div class="team-card io"><small>Modul 3</small><b>ml/</b><span>Rasterio · K-Means · DBSCAN</span></div>
+      <div class="team-card io"><small>Modul 4</small><b>interfata/</b><span>PyQt6 · Open-Meteo · Folium</span></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="footer-top">
+    <div class="footer-links">
+      <a class="brand brand-light" href="#top"><svg class="brand-mark"><use href="#emblema"/></svg><span>EcoRoute</span></a>
+      <div class="fl-cols">
+        <div><small>Aplicație</small><a href="#module">Module</a><a href="#planificare">Planificare</a><a href="#meteo">Vreme</a><a href="#formula">Formula</a></div>
+        <div><small>Proiect</small><a href="https://github.com/dankad06/Proiect-P3" target="_blank" rel="noopener">Cod sursă</a><a href="https://github.com/dankad06/Proiect-P3/releases" target="_blank" rel="noopener">Versiuni</a><a href="https://github.com/dankad06/Proiect-P3/blob/main/interfata/README.md" target="_blank" rel="noopener">Documentație</a></div>
+      </div>
+    </div>
+    <div class="footer-cta">
+      <h2>Planifică<br>prima rută.</h2>
+      <p>Instalează EcoRoute Dispatcher pe Windows. Pornește pe date demo, fără nicio configurare.</p>
+      <div class="hero-btns">
+        <a class="btn btn-green" href="https://github.com/dankad06/Proiect-P3/releases/latest" target="_blank" rel="noopener">Descarcă Setup.exe →</a>
+        <a class="btn btn-light" href="https://github.com/dankad06/Proiect-P3" target="_blank" rel="noopener">Vezi pe GitHub</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-planet" aria-hidden="true"></div>
+  <div class="footer-bottom"><span>Programare III · Geoinformatică</span><span>© 2026 EcoRoute. Proiect universitar.</span><span>Date © OpenStreetMap, ODbL</span></div>
+</footer>
+
+<script src="assets/strazi.js"></script>
+<script src="assets/rute.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
